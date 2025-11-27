@@ -1,0 +1,66 @@
+// backend/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model School {
+  id        String    @id @default(uuid())
+  name      String
+  region    String
+  students  Student[]
+  createdAt DateTime  @default(now())
+}
+
+model Student {
+  id           String    @id @default(uuid())
+  rollNumber   String
+  name         String
+  email        String
+  schoolId     String
+  school       School    @relation(fields: [schoolId], references: [id])
+  feeBills     FeeBill[]
+  createdAt    DateTime  @default(now())
+
+  @@index([schoolId])
+}
+
+enum BillStatus {
+  PENDING
+  PAID
+  PARTIAL
+  OVERDUE
+}
+
+model FeeBill {
+  id           String        @id @default(uuid())
+  studentId    String
+  student      Student       @relation(fields: [studentId], references: [id])
+  amount       Decimal       @db.Decimal(10, 2)
+  dueDate      DateTime
+  status       BillStatus    @default(PENDING)
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+}
+
+enum TxStatus {
+  SUCCESS
+  FAILED
+  PENDING
+}
+
+model Transaction {
+  id            String   @id @default(uuid())
+  billId        String
+  bill          FeeBill  @relation(fields: [billId], references: [id])
+  amount        Decimal  @db.Decimal(10, 2)
+  paymentMethod String // UPI, CARD, NETBANKING
+  status        TxStatus
+  errorLog      String?  @db.Text // Restricted field for Developers
+  createdAt     DateTime @default(now())
+}
